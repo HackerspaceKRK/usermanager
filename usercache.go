@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 const cacheTTL = 10 * time.Minute
@@ -187,7 +187,7 @@ func membershipTS(u *authentikUser) float64 {
 
 // ── Handlers ──────────────────────────────────────────────────────────────────
 
-func handleCacheError(c *fiber.Ctx, err error) error {
+func handleCacheError(c fiber.Ctx, err error) error {
 	var ae *apiError
 	if errors.As(err, &ae) {
 		return c.Status(ae.status).SendString(ae.Error())
@@ -196,7 +196,7 @@ func handleCacheError(c *fiber.Ctx, err error) error {
 }
 
 func handleCachedUsers(cache *userCache, authentikURL string) fiber.Handler {
-	return func(c *fiber.Ctx) error {
+	return func(c fiber.Ctx) error {
 		token := extractToken(c.Get("Authorization"))
 		if token == "" {
 			return c.Status(fiber.StatusUnauthorized).SendString("unauthorized")
@@ -332,7 +332,7 @@ type summaryResponse struct {
 }
 
 func handleSummary(cache *userCache, authentikURL string) fiber.Handler {
-	return func(c *fiber.Ctx) error {
+	return func(c fiber.Ctx) error {
 		token := extractToken(c.Get("Authorization"))
 		if token == "" {
 			return c.Status(fiber.StatusUnauthorized).SendString("unauthorized")

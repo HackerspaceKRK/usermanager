@@ -6,14 +6,13 @@ import (
 	"fmt"
 	"io/fs"
 	"log"
-	"net/http"
 	"os"
 	"os/exec"
 
-	ws "github.com/gofiber/contrib/websocket"
-	"github.com/gofiber/fiber/v2"
-	"github.com/gofiber/fiber/v2/middleware/filesystem"
-	"github.com/gofiber/fiber/v2/middleware/proxy"
+	ws "github.com/gofiber/contrib/v3/websocket"
+	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/proxy"
+	"github.com/gofiber/fiber/v3/middleware/static"
 )
 
 //go:embed all:dist
@@ -37,7 +36,7 @@ func main() {
 	// WebSocket scan relay
 	hub := newScanHub()
 	app.Get("/ws/scan", ws.New(hub.handleDesktopScan))
-	app.Get("/ws/scan/:scanid", func(c *fiber.Ctx) error {
+	app.Get("/ws/scan/:scanid", func(c fiber.Ctx) error {
 		scanID := c.Params("scanid")
 		hub.mu.Lock()
 		_, ok := hub.sessions[scanID]
@@ -55,7 +54,7 @@ func main() {
 	app.Get("/api/local/account-users", handleAccountUsers(cache, authentikURL))
 
 	// Proxy /api/v3/ to Authentik
-	app.All("/api/v3/*", func(c *fiber.Ctx) error {
+	app.All("/api/v3/*", func(c fiber.Ctx) error {
 		return proxy.Do(c, authentikURL+c.OriginalURL())
 	})
 
@@ -69,12 +68,12 @@ func main() {
 		}
 		defer func() { _ = cmd.Process.Kill() }()
 
-		app.Use(func(c *fiber.Ctx) error {
+		app.Use(func(c fiber.Ctx) error {
 			return proxy.Do(c, "http://localhost:5173"+c.OriginalURL())
 		})
 	} else {
 		// Serve config.js dynamically from environment variables (production only)
-		app.Get("/config.js", func(c *fiber.Ctx) error {
+		app.Get("/config.js", func(c fiber.Ctx) error {
 			c.Set("Content-Type", "application/javascript")
 			c.Set("Cache-Control", "no-store, no-cache, must-revalidate")
 			return c.SendString(fmt.Sprintf("window.APP_CONFIG = { authentikUrl: %q, clientId: %q };\n", authentikURL, clientID))
@@ -84,10 +83,16 @@ func main() {
 		if err != nil {
 			log.Fatalf("failed to access embedded dist: %v", err)
 		}
-		app.Use(filesystem.New(filesystem.Config{
-			Root:         http.FS(distFS),
-			Index:        "index.html",
-			NotFoundFile: "index.html",
+		indexHTML, err := fs.ReadFile(distFS, "index.html")
+		if err != nil {
+			log.Fatalf("failed to read embedded index.html: %v", err)
+		}
+		app.Get("/*", static.New("", static.Config{
+			FS: distFS,
+			NotFoundHandler: func(c fiber.Ctx) error {
+				c.Status(fiber.StatusOK).Type("html", "utf-8")
+				return c.Send(indexHTML)
+			},
 		}))
 	}
 

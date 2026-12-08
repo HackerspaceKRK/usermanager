@@ -1,8 +1,10 @@
 import { useState, useEffect, useCallback } from "react"
-import type { ColumnDef, VisibilityState, SortingState, OnChangeFn } from "@tanstack/react-table"
+import type { ColumnDef, ColumnVisibilityState, SortingState, OnChangeFn } from "@tanstack/react-table"
 import {
-  useReactTable,
-  getCoreRowModel,
+  useTable,
+  tableFeatures,
+  rowSortingFeature,
+  columnVisibilityFeature,
   flexRender,
 } from "@tanstack/react-table"
 import { format, formatDistanceToNow, addDays } from "date-fns"
@@ -56,7 +58,11 @@ import { MessengersCell } from "@/components/IntegrationBadges"
 const VISIBILITY_KEY = "usermanager-column-visibility"
 const PAGE_SIZE = 20
 
-const DEFAULT_VISIBILITY: VisibilityState = {
+// Sorting and pagination are server-side (manualSorting below; pages are fetched outside the table),
+// so only the sorting and column visibility features are registered and no client row models.
+const features = tableFeatures({ rowSortingFeature, columnVisibilityFeature })
+
+const DEFAULT_VISIBILITY: ColumnVisibilityState = {
   last_login: true,
   groups: false,
   mifareCardId: false,
@@ -86,10 +92,10 @@ const SORT_FIELD_MAP: Record<string, string> = {
   membershipExpiration: "membershipExpiration",
 }
 
-function loadVisibility(): VisibilityState {
+function loadVisibility(): ColumnVisibilityState {
   try {
     const stored = localStorage.getItem(VISIBILITY_KEY)
-    return stored ? (JSON.parse(stored) as VisibilityState) : DEFAULT_VISIBILITY
+    return stored ? (JSON.parse(stored) as ColumnVisibilityState) : DEFAULT_VISIBILITY
   } catch {
     return DEFAULT_VISIBILITY
   }
@@ -227,7 +233,7 @@ export function UsersPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [columnVisibility, setColumnVisibility] =
-    useState<VisibilityState>(loadVisibility)
+    useState<ColumnVisibilityState>(loadVisibility)
   const [sorting, setSorting] = useState<SortingState>(() =>
     sortingFromParam(searchParams.get("sort")),
   )
@@ -328,7 +334,7 @@ export function UsersPage() {
     [],
   )
 
-  const columns: ColumnDef<User>[] = [
+  const columns: ColumnDef<typeof features, User>[] = [
     {
       id: "name",
       header: ({ column }) => (
@@ -571,16 +577,14 @@ export function UsersPage() {
     },
   ]
 
-  const table = useReactTable({
+  const table = useTable({
+    features,
     data: users,
     columns,
-    manualPagination: true,
     manualSorting: true,
-    pageCount: paginationData?.total_pages ?? -1,
     state: { columnVisibility, sorting },
     onColumnVisibilityChange: setColumnVisibility,
     onSortingChange: handleSortingChange,
-    getCoreRowModel: getCoreRowModel(),
   })
 
   if (authLoading) {

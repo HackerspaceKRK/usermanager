@@ -141,6 +141,72 @@ function renderState(u: AccountUser, row: AccountRow) {
   )
 }
 
+function renderUserInfo(u: AccountUser) {
+  return (
+    <>
+      <Avatar>
+        <AvatarImage src={u.avatar} alt={u.name} />
+        <AvatarFallback>{initials(u.name, u.username)}</AvatarFallback>
+      </Avatar>
+      <div className="min-w-0">
+        <Link to={`/users/edit/${u.pk}`} className="font-medium leading-tight hover:underline">
+          {u.username}
+        </Link>
+        {!u.isActive && <div className="text-xs text-muted-foreground">inactive</div>}
+        {u.name !== u.username && <div className="text-xs text-muted-foreground leading-tight mt-0.5">{u.name}</div>}
+        {u.matrixStatus && u.matrixStatus !== "ok" && (
+          <div className="mt-1 text-xs text-amber-600 dark:text-amber-400 line-clamp-2" title={u.matrixStatus}>
+            Matrix: {u.matrixStatus}
+          </div>
+        )}
+        {u.telegramStatus && u.telegramStatus !== "ok" && (
+          <div className="mt-1 text-xs text-destructive line-clamp-2" title={u.telegramStatus}>
+            Telegram: {u.telegramStatus}
+          </div>
+        )}
+      </div>
+    </>
+  )
+}
+
+function renderLast(u: AccountUser, row: AccountRow) {
+  const result = lastResult(u, row)
+  if (!result) return <span className="text-muted-foreground">—</span>
+  const ok = result.result.startsWith("ok")
+  return (
+    <div title={result.result}>
+      <div className={`line-clamp-2 break-words ${ok ? "" : "text-destructive"}`}>{result.result}</div>
+      <div className="text-xs text-muted-foreground">
+        {formatDistanceToNow(new Date(result.ts * 1000), { addSuffix: true })} ·{" "}
+        {format(new Date(result.ts * 1000), "yyyy-MM-dd HH:mm")} · by {result.by}
+      </div>
+    </div>
+  )
+}
+
+function renderMissing(m: MissingUser) {
+  return (
+    <li key={m.pk} className="flex items-center justify-between gap-3 px-4 py-2.5">
+      <div className="flex items-center gap-3 min-w-0">
+        <Avatar>
+          <AvatarImage src={m.avatar} alt={m.name} />
+          <AvatarFallback>{initials(m.name, m.username)}</AvatarFallback>
+        </Avatar>
+        <div className="min-w-0">
+          <Link to={`/users/edit/${m.pk}`} className="font-medium leading-tight hover:underline">
+            {m.username}
+          </Link>
+          {m.name !== m.username && <div className="text-xs text-muted-foreground leading-tight">{m.name}</div>}
+          {m.telegramUsername && (
+            <div className="text-xs text-muted-foreground">Telegram request: {m.telegramUsername}</div>
+          )}
+        </div>
+      </div>
+      <MembershipBadge ts={m.membershipTS} compact />
+    </li>
+  )
+}
+
 export function InvitationsPage() {
   const { token } = useAuth()
   const me = useMe(token)
@@ -242,49 +308,6 @@ export function InvitationsPage() {
   }, [data, search, onlyProblems])
 
   // Shared by the table (lg and up) and the cards (phones and tablets), so the invite logic lives in one place.
-  function renderUserInfo(u: AccountUser) {
-    return (
-      <>
-        <Avatar>
-          <AvatarImage src={u.avatar} alt={u.name} />
-          <AvatarFallback>{initials(u.name, u.username)}</AvatarFallback>
-        </Avatar>
-        <div className="min-w-0">
-          <Link to={`/users/edit/${u.pk}`} className="font-medium leading-tight hover:underline">
-            {u.username}
-          </Link>
-          {!u.isActive && <div className="text-xs text-muted-foreground">inactive</div>}
-          {u.name !== u.username && <div className="text-xs text-muted-foreground leading-tight mt-0.5">{u.name}</div>}
-          {u.matrixStatus && u.matrixStatus !== "ok" && (
-            <div className="mt-1 text-xs text-amber-600 dark:text-amber-400 line-clamp-2" title={u.matrixStatus}>
-              Matrix: {u.matrixStatus}
-            </div>
-          )}
-          {u.telegramStatus && u.telegramStatus !== "ok" && (
-            <div className="mt-1 text-xs text-destructive line-clamp-2" title={u.telegramStatus}>
-              Telegram: {u.telegramStatus}
-            </div>
-          )}
-        </div>
-      </>
-    )
-  }
-
-  function renderLast(u: AccountUser, row: AccountRow) {
-    const result = lastResult(u, row)
-    if (!result) return <span className="text-muted-foreground">—</span>
-    const ok = result.result.startsWith("ok")
-    return (
-      <div title={result.result}>
-        <div className={`line-clamp-2 break-words ${ok ? "" : "text-destructive"}`}>{result.result}</div>
-        <div className="text-xs text-muted-foreground">
-          {formatDistanceToNow(new Date(result.ts * 1000), { addSuffix: true })} ·{" "}
-          {format(new Date(result.ts * 1000), "yyyy-MM-dd HH:mm")} · by {result.by}
-        </div>
-      </div>
-    )
-  }
-
   function renderAction(u: AccountUser, row: AccountRow) {
     if (row.pendingUsername) {
       return (
@@ -321,29 +344,6 @@ export function InvitationsPage() {
         {busy || queued ? <Loader2Icon className="size-4 animate-spin" /> : <SendIcon className="size-4" />}
         {queued ? "Queued…" : "Invite"}
       </Button>
-    )
-  }
-
-  function renderMissing(m: MissingUser) {
-    return (
-      <li key={m.pk} className="flex items-center justify-between gap-3 px-4 py-2.5">
-        <div className="flex items-center gap-3 min-w-0">
-          <Avatar>
-            <AvatarImage src={m.avatar} alt={m.name} />
-            <AvatarFallback>{initials(m.name, m.username)}</AvatarFallback>
-          </Avatar>
-          <div className="min-w-0">
-            <Link to={`/users/edit/${m.pk}`} className="font-medium leading-tight hover:underline">
-              {m.username}
-            </Link>
-            {m.name !== m.username && <div className="text-xs text-muted-foreground leading-tight">{m.name}</div>}
-            {m.telegramUsername && (
-              <div className="text-xs text-muted-foreground">Telegram request: {m.telegramUsername}</div>
-            )}
-          </div>
-        </div>
-        <MembershipBadge ts={m.membershipTS} compact />
-      </li>
     )
   }
 

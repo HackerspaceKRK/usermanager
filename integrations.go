@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 // Matrix / Telegram integration (maintained by the im-inviter bot, see
@@ -321,7 +321,7 @@ type accountUsersResponse struct {
 // handleAccountUsers serves GET /api/local/account-users from the shared user cache.
 // The cache is invalidated whenever any user's last_updated moves (the bot's writes do that).
 func handleAccountUsers(cache *userCache, authentikURL string) fiber.Handler {
-	return func(c *fiber.Ctx) error {
+	return func(c fiber.Ctx) error {
 		token := extractToken(c.Get("Authorization"))
 		if token == "" {
 			return c.Status(fiber.StatusUnauthorized).SendString("unauthorized")

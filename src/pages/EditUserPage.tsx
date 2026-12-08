@@ -363,8 +363,8 @@ export function EditUserPage() {
             <Field label="Groups">
               <Combobox
                 items={allGroups.map((g) => g.pk)}
-                filter={(pk, query) => {
-                  const name = allGroups.find((g) => g.pk === pk)?.name ?? ""
+                filter={(groupPk, query) => {
+                  const name = allGroups.find((g) => g.pk === groupPk)?.name ?? ""
                   return name.toLowerCase().includes(query.toLowerCase())
                 }}
                 multiple
@@ -373,9 +373,9 @@ export function EditUserPage() {
               >
                 <ComboboxChips ref={chipsAnchor}>
                   <ComboboxValue>
-                    {selectedGroups.map((pk) => (
-                      <ComboboxChip key={pk}>
-                        {allGroups.find((g) => g.pk === pk)?.name ?? pk}
+                    {selectedGroups.map((groupPk) => (
+                      <ComboboxChip key={groupPk}>
+                        {allGroups.find((g) => g.pk === groupPk)?.name ?? groupPk}
                       </ComboboxChip>
                     ))}
                   </ComboboxValue>
@@ -384,9 +384,9 @@ export function EditUserPage() {
                 <ComboboxContent anchor={chipsAnchor}>
                   <ComboboxEmpty>No groups found.</ComboboxEmpty>
                   <ComboboxList>
-                    {(pk) => (
-                      <ComboboxItem key={pk} value={pk}>
-                        {allGroups.find((g) => g.pk === pk)?.name ?? pk}
+                    {(groupPk) => (
+                      <ComboboxItem key={groupPk} value={groupPk}>
+                        {allGroups.find((g) => g.pk === groupPk)?.name ?? groupPk}
                       </ComboboxItem>
                     )}
                   </ComboboxList>
